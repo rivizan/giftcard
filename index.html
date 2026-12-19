@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gift card wallet</title>
+<meta name="claude:search" content="A phone-first gift card wallet with flat pastel colors and a light and dark theme. Add gift cards with store, balance, expiry date, barcode and security key, log payments, and edit cards. Shows the total balance left and a full screen rotated barcode for cashiers. Similar to a gift card tracker or digital wallet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F3FF">
+<script>
+(function(){var t;try{t=localStorage.getItem('giftcards.theme')}catch(e){}
+if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.dataset.theme=t;})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F6F3FF; --ink:#2B2A4C; --soft:#6E6C94; --white:#fff; --onink:#fff; --err:#B3261E;
+  --butter:#FFEFB0; --peach:#FFD6C9; --mint:#C6F0DB; --lilac:#E1D6FF; --sky:#CBE7FF; --pink:#FFD0E6;
+  --display:'Fredoka','Trebuchet MS',system-ui,sans-serif;
+  --body:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+:root[data-theme="dark"]{
+  --bg:#1E1D36; --ink:#F2EFFF; --soft:#A9A6D1; --white:#34325A; --onink:#1E1D36; --err:#FF9C94;
+  --butter:#4D4527; --peach:#613D42; --mint:#2F5647; --lilac:#47407A; --sky:#2F5073; --pink:#613753;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-weight:500;font-size:16px;line-height:1.4;
+  padding:env(safe-area-inset-top) 0 calc(110px + env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+
+.hero{background:var(--butter);border-radius:0 0 36px 36px;padding:28px 0 26px;margin-bottom:20px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sw{display:flex;align-items:center;gap:8px;background:transparent;padding:4px 0}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.track{width:56px;height:32px;border-radius:99px;background:var(--white);position:relative;flex:none}
+.knob{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.sw[aria-checked="true"] .knob{transform:translateX(24px)}
+.hero h1{margin:0;font:600 1rem/1 var(--body);color:var(--soft)}
+.total{font:700 clamp(3rem,16vw,4.6rem)/1.05 var(--display);margin:8px 0 6px;letter-spacing:-.01em}
+.hero p{margin:0;font-weight:700}
+
+.list{display:grid;gap:16px}
+.card{border-radius:28px;padding:18px;background:var(--peach)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.store{font:600 1.35rem/1.15 var(--display);margin:0;overflow-wrap:anywhere}
+.bal{font:700 1.7rem/1 var(--display);text-align:right;white-space:nowrap}
+.bal small{display:block;font:700 .75rem/1.4 var(--body);color:var(--ink);opacity:.65}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{background:var(--white);border-radius:99px;padding:5px 12px;font-size:.85rem;font-weight:800}
+.chip.warn{background:var(--ink);color:var(--onink)}
+.chip.dead{background:var(--white);opacity:.6;text-decoration:line-through}
+.code{background:#fff;color:#2B2A4C;border-radius:18px;padding:10px;margin:0 0 10px;text-align:center;display:flex;align-items:center;gap:8px}
+.bc{flex:1;min-width:0;font-weight:800;overflow-wrap:anywhere}
+.max{flex:none;width:44px;height:44px;border-radius:14px;background:var(--lilac);display:grid;place-items:center}
+.code svg{max-width:100%;height:auto;display:block;margin:0 auto}
+.pin{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--white);border-radius:18px;padding:10px 14px;margin-bottom:10px;font-weight:800}
+.pin span{color:var(--soft);font-weight:700}
+.pin b{font-family:var(--display);font-size:1.1rem;letter-spacing:.06em;overflow-wrap:anywhere}
+.note{margin:0 0 10px;font-size:.95rem}
+.acts{display:flex;gap:10px}
+.btn{border-radius:99px;padding:13px 20px;font-weight:800;min-height:48px;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.main{background:var(--ink);color:var(--onink);flex:1}
+.btn.alt{background:var(--white)}
+.btn.ghost{background:transparent;text-decoration:underline}
+.btn.ghost.armed{background:var(--err);color:var(--onink);text-decoration:none}
+
+.empty{background:var(--white);border-radius:28px;padding:28px;text-align:center}
+.empty h2{font:600 1.3rem var(--display);margin:0 0 6px}
+.empty p{margin:0;color:var(--soft)}
+
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));
+  background:var(--ink);color:var(--onink);border-radius:99px;padding:16px 30px;font:600 1.1rem var(--display);
+  box-shadow:0 0 0 6px var(--bg)}
+
+#big{position:fixed;inset:0;z-index:50;background:#fff;color:#000;display:none}
+#big.on{display:block}
+#bigIn{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:2vmin;padding:3vmin}
+@media (orientation:portrait){#bigIn{width:100vh;width:100dvh;height:100vw;height:100dvw;transform:translate(-50%,-50%) rotate(90deg)}}
+.bigTop{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#bigStore{font:600 clamp(1rem,4vmin,1.6rem) var(--display)}
+#bigClose{background:#2B2A4C;color:#fff;border-radius:99px;padding:10px 18px;font-weight:800}
+#bigSvg{flex:1;min-height:0;width:100%}
+#bigNum{text-align:center;font:600 clamp(1.2rem,6vmin,2.4rem) var(--display);letter-spacing:.08em;overflow-wrap:anywhere}
+dialog{border:0;border-radius:32px 32px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--bg);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:rgba(43,42,76,.45)}
+form{padding:22px 18px calc(22px + env(safe-area-inset-bottom));display:grid;gap:14px}
+form h2{font:600 1.5rem var(--display);margin:0}
+label{display:grid;gap:6px;font-weight:800;font-size:.9rem}
+label small{font-weight:600;color:var(--soft)}
+input,textarea{width:100%;border:3px solid transparent;background:var(--white);border-radius:18px;padding:12px 14px;font-size:1rem}
+input:focus,textarea:focus{border-color:var(--lilac);outline:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.preview{background:var(--mint);border-radius:18px;padding:12px 14px;font-weight:800}
+.err{color:var(--err);font-weight:800;margin:0}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="bar">
+    <h1>Total left on your cards</h1>
+    <button class="sw" id="theme" role="switch" aria-checked="false" aria-label="Dark theme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><span class="track"><span class="knob"></span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+  </div>
+  <div class="total" id="total">$0</div>
+  <p id="sub"></p>
+</div></header>
+
+<main class="wrap"><div class="list" id="list"></div></main>
+<button class="fab" id="add">Add card</button>
+
+<dialog id="cardDlg"><form id="cardForm" method="dialog">
+  <h2 id="cardTitle">Add card</h2>
+  <label>Store <input name="store" required maxlength="60" placeholder="Where can you use it?"></label>
+  <div class="row">
+    <label>Balance <input name="balance" type="number" inputmode="decimal" min="0" step="any" required placeholder="0"></label>
+    <label>Expires <input name="expires" type="date"></label>
+  </div>
+  <label>Barcode number <small>optional</small> <input name="code" inputmode="text" autocomplete="off"></label>
+  <label>Security number or key <small>optional</small> <input name="pin" autocomplete="off"></label>
+  <label>Notes <small>optional</small> <textarea name="notes" rows="2" maxlength="200"></textarea></label>
+  <div class="acts">
+    <button type="button" class="btn alt" data-close>Cancel</button>
+    <button type="submit" class="btn main">Save card</button>
+  </div>
+  <button type="button" class="btn ghost" id="del" hidden>Delete this card</button>
+</form></dialog>
+
+<dialog id="payDlg"><form id="payForm" method="dialog">
+  <h2 id="payTitle">Add payment</h2>
+  <label>Amount spent <input name="amount" id="amount" type="number" inputmode="decimal" min="0.01" step="any" required></label>
+  <button type="button" class="btn alt" id="useAll">Use the full balance</button>
+  <div class="preview" id="preview"></div>
+  <p class="err" id="payErr" hidden></p>
+  <div class="acts">
+    <button type="button" class="btn alt" data-close>Cancel</button>
+    <button type="submit" class="btn main">Add payment</button>
+  </div>
+</form></dialog>
+
+<div id="big" aria-modal="true" role="dialog" aria-label="Barcode"><div id="bigIn">
+  <div class="bigTop"><span id="bigStore"></span><button id="bigClose">Close</button></div>
+  <svg id="bigSvg" aria-hidden="true"></svg>
+  <div id="bigNum"></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<script>
+const KEY = 'giftcards.v1';
+const TINTS = ['--peach','--mint','--lilac','--sky','--pink','--butter'];
+let cards = load();
+let editingId = null, payingId = null;
+
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(cards)); } catch(e){ console.error('Could not save: browser storage may be blocked.', e); } }
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '$' + Number(n).toLocaleString(undefined, {maximumFractionDigits:2});
+const tint = name => { let h = 0; for (const c of name.toLowerCase()) h = (h*31 + c.charCodeAt(0)) >>> 0; return TINTS[h % TINTS.length]; };
+const parseDate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const fmtDate = s => parseDate(s).toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'});
+function daysLeft(s){ const t = new Date(); t.setHours(0,0,0,0); return Math.round((parseDate(s) - t) / 864e5); }
+
+function expiryChips(c){
+  if (!c.expires) return '<span class="chip">No expiry date</span>';
+  const d = daysLeft(c.expires);
+  const when = `<span class="chip">Expires ${fmtDate(c.expires)}</span>`;
+  if (d < 0) return when + '<span class="chip dead">Expired</span>';
+  if (d === 0) return when + '<span class="chip warn">Expires today</span>';
+  if (d <= 30) return when + `<span class="chip warn">${d} day${d>1?'s':''} left</span>`;
+  return when;
+}
+
+function render(){
+  const sorted = [...cards].sort((a,b) => (a.expires || '9999') .localeCompare(b.expires || '9999'));
+  const usable = cards.filter(c => !c.expires || daysLeft(c.expires) >= 0);
+  const total = usable.reduce((s,c) => s + Number(c.balance), 0);
+  $('#total').textContent = money(total);
+  const soon = sorted.find(c => c.expires && daysLeft(c.expires) >= 0 && Number(c.balance) > 0);
+  $('#sub').textContent = !cards.length ? 'Add your first card to start' :
+    `${usable.length} usable card${usable.length===1?'':'s'}` + (soon ? `, next to expire: ${soon.store} on ${fmtDate(soon.expires)}` : '');
+
+  $('#list').innerHTML = sorted.length ? sorted.map(c => `
+    <article class="card" style="background:var(${tint(c.store)})" data-id="${c.id}">
+      <div class="top">
+        <h2 class="store">${esc(c.store)}</h2>
+        <div class="bal"><small>Balance</small>${money(c.balance)}</div>
+      </div>
+      <div class="chips">${expiryChips(c)}</div>
+      ${c.code ? `<div class="code"><div class="bc"><svg data-code="${esc(c.code)}"></svg></div><button class="max" data-max="${c.id}" aria-label="Show barcode full screen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>` : ''}
+      ${c.pin ? `<div class="pin"><span>Security key</span><b>${esc(c.pin)}</b></div>` : ''}
+      ${c.notes ? `<p class="note">${esc(c.notes)}</p>` : ''}
+      <div class="acts">
+        <button class="btn main" data-pay="${c.id}">Add payment</button>
+        <button class="btn alt" data-edit="${c.id}">Edit</button>
+      </div>
+    </article>`).join('') : `
+    <div class="empty"><h2>No cards yet</h2><p>Tap “Add card” to enter your first gift card.</p></div>`;
+
+  document.querySelectorAll('svg[data-code]').forEach(svg => {
+    const code = svg.dataset.code;
+    try {
+      JsBarcode(svg, code, {format:'CODE128', height:56, margin:0, fontSize:14, lineColor:'#2B2A4C', background:'transparent'});
+    } catch(e){
+      svg.parentElement.textContent = code;
+    }
+  });
+}
+
+/* add and edit */
+function openCard(id){
+  editingId = id || null;
+  disarmDelete();
+  const f = $('#cardForm'); f.reset();
+  const c = cards.find(x => x.id === id);
+  $('#cardTitle').textContent = c ? 'Edit card' : 'Add card';
+  $('#del').hidden = !c;
+  if (c) for (const k of ['store','balance','expires','code','pin','notes']) f.elements[k].value = c[k] ?? '';
+  $('#cardDlg').showModal();
+}
+$('#cardForm').addEventListener('submit', e => {
+  const f = e.target.elements;
+  const data = {store:f.store.value.trim(), balance:Number(f.balance.value), expires:f.expires.value,
+    code:f.code.value.trim(), pin:f.pin.value.trim(), notes:f.notes.value.trim()};
+  if (editingId) Object.assign(cards.find(c => c.id === editingId), data);
+  else cards.push({id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), ...data});
+  save(); render();
+});
+let delTimer = null;
+function disarmDelete(){
+  clearTimeout(delTimer);
+  $('#del').classList.remove('armed');
+  $('#del').textContent = 'Delete this card';
+}
+$('#del').addEventListener('click', () => {
+  const btn = $('#del');
+  if (!btn.classList.contains('armed')) {
+    btn.classList.add('armed');
+    btn.textContent = 'Tap again to delete for good';
+    delTimer = setTimeout(disarmDelete, 4000);
+    return;
+  }
+  disarmDelete();
+  cards = cards.filter(x => x.id !== editingId);
+  save(); render(); $('#cardDlg').close();
+});
+
+/* payments */
+function openPay(id){
+  payingId = id;
+  const c = cards.find(x => x.id === id);
+  $('#payTitle').textContent = `Add payment at ${c.store}`;
+  $('#amount').value = ''; $('#amount').max = c.balance;
+  $('#payErr').hidden = true;
+  updatePreview();
+  $('#payDlg').showModal();
+}
+function updatePreview(){
+  const c = cards.find(x => x.id === payingId);
+  const a = Number($('#amount').value) || 0;
+  $('#preview').textContent = `Balance after payment: ${money(Math.max(0, c.balance - a))}`;
+}
+$('#amount').addEventListener('input', updatePreview);
+$('#useAll').addEventListener('click', () => { $('#amount').value = cards.find(x => x.id === payingId).balance; updatePreview(); });
+$('#payForm').addEventListener('submit', e => {
+  const c = cards.find(x => x.id === payingId);
+  const a = Number($('#amount').value);
+  if (!(a > 0) || a > Number(c.balance)) {
+    e.preventDefault();
+    $('#payErr').textContent = `Enter an amount between 0 and ${money(c.balance)}.`;
+    $('#payErr').hidden = false; return;
+  }
+  c.balance = Math.round((c.balance - a) * 100) / 100;
+  save(); render();
+});
+
+/* theme */
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  $('#theme').setAttribute('aria-checked', t === 'dark');
+  $('meta[name="theme-color"]').content = t === 'dark' ? '#1E1D36' : '#F6F3FF';
+}
+$('#theme').addEventListener('click', () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(t);
+  try { localStorage.setItem('giftcards.theme', t); } catch(e){}
+});
+applyTheme(document.documentElement.dataset.theme);
+
+/* full screen barcode */
+let wake = null;
+async function openBig(id){
+  const c = cards.find(x => x.id === id);
+  if (!c || !c.code) return;
+  $('#bigStore').textContent = c.store;
+  $('#bigNum').textContent = c.code;
+  const svg = $('#bigSvg');
+  svg.innerHTML = ''; svg.style.display = '';
+  try {
+    JsBarcode(svg, c.code, {format:'CODE128', width:4, height:200, marginTop:0, marginBottom:0, marginLeft:40, marginRight:40,
+      displayValue:false, lineColor:'#000', background:'#fff'});
+    const w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height'));
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.removeAttribute('width'); svg.removeAttribute('height');
+    svg.setAttribute('preserveAspectRatio', 'none');
+  } catch(e){ svg.style.display = 'none'; }
+  $('#big').classList.add('on');
+  try { wake = await navigator.wakeLock.request('screen'); } catch(e){}
+}
+function closeBig(){
+  $('#big').classList.remove('on');
+  if (wake) { wake.release().catch(() => {}); wake = null; }
+}
+$('#big').addEventListener('click', closeBig);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBig(); });
+
+/* wiring */
+$('#add').addEventListener('click', () => openCard());
+$('#list').addEventListener('click', e => {
+  const p = e.target.closest('[data-pay]'), ed = e.target.closest('[data-edit]'), mx = e.target.closest('[data-max]');
+  if (p) openPay(p.dataset.pay); else if (ed) openCard(ed.dataset.edit); else if (mx) openBig(mx.dataset.max);
+});
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+render();
+</script>
+</body>
+</html>
